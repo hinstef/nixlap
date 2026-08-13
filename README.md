@@ -1,5 +1,7 @@
 # NixOS Laptop Configuration
 
+[![lint](https://github.com/hinstef/nixlap/actions/workflows/lint.yml/badge.svg)](https://github.com/hinstef/nixlap/actions/workflows/lint.yml)
+
 Flake-based NixOS config for a single laptop.
 
 `flake.nix` and `hosts/laptop/default.nix` are the source of truth for what is

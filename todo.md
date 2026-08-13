@@ -58,11 +58,3 @@ Options, cheapest first:
 Worth deciding whether this belongs in the repo at all: NetworkManager profiles
 are currently imperative, and declaring one here means putting the SSID in a
 public repo.
-
----
-
-## Repo hygiene
-
-- No CI. A build check is impossible for anyone else — the `private` input is
-  SSH-gated — but a lint-only workflow (`nix fmt --check`, `statix`, `deadnix`)
-  needs no eval and would run today.

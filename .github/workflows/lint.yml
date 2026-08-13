@@ -1,0 +1,44 @@
+name: lint
+
+# Lint only, deliberately. A build check would need the `private` flake input,
+# which is SSH-gated, so `nix flake check` cannot run here for anyone — including
+# a fork. These three tools read the tree without evaluating the flake, so they
+# work on any clone.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      # Use the same nixpkgs the config is pinned to, so a `nix fmt` that passes
+      # locally cannot fail here on a formatter version bump.
+      - name: Resolve pinned nixpkgs
+        id: nixpkgs
+        run: echo "ref=github:nixos/nixpkgs/$(jq -r '.nodes.nixpkgs.locked.rev' flake.lock)" >> "$GITHUB_OUTPUT"
+
+      # `if: always()` so one failure does not hide the other two.
+      # -z/-0 rather than $(git ls-files …) so a path with a space cannot split
+      # into two arguments; -r keeps an empty tree from invoking nixfmt bare.
+      - name: nixfmt
+        if: always()
+        run: git ls-files -z '*.nix' | xargs -0 -r nix run ${{ steps.nixpkgs.outputs.ref }}#nixfmt -- --check
+
+      - name: statix
+        if: always()
+        run: nix run ${{ steps.nixpkgs.outputs.ref }}#statix -- check .
+
+      - name: deadnix
+        if: always()
+        run: nix run ${{ steps.nixpkgs.outputs.ref }}#deadnix -- --fail .
