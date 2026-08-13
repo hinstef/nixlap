@@ -6,6 +6,49 @@ when the module was vendored in `modules/nixos/`.
 
 ---
 
+## Rename nixadmin to numen
+
+Decided 2026-08-13. `nixlap` keeps its name; the agent gets a new one.
+
+The reasoning is the macOS split the project is aiming for: the config repo is
+power-user-facing and should say what it is made of, while the agent is meant to
+be invisible and should say what it does for you. `nixadmin` names the mechanism
+twice (`nix` + `admin`). `numen` — the Latin indwelling presence of a place — is
+the ghost-in-the-machine idea without the word, and a presence is felt rather
+than seen, which is the whole product thesis.
+
+Checked before deciding: `github.com/hinstef/numen` is free, the `numen` GitHub
+org is not, and PyPI `numen` is claimed by a dead one-release placeholder. Only
+the last one bites, and only if the daemon is ever published to PyPI — pick a
+distribution name like `numen-daemon` then. Two AI-adjacent projects already use
+the word; neither owns it. `numend` sidesteps all three if that ever matters.
+
+### Scope
+
+This side is small — 24 occurrences in 7 files: the flake input, the
+`services.nixadmin` block in `hosts/laptop/default.nix`, one comment in
+`modules/home-manager/default.nix`, and the README section.
+
+The daemon repo is the real work (~583 occurrences, 82 files) and is tracked
+there. The parts that need care are the ones that touch a running system, not
+the source:
+
+- `services.nixadmin` — a breaking option rename; nixlap is the only consumer
+- `/run/nixadmin-helper.sock`, and the `nixadmin` system user and group
+- the entry-point names module discovery relies on
+
+Renaming the socket and user means a switch where the old daemon is gone before
+the new one is up. Since rebuilds go through that socket, do it from a shell that
+does not depend on it.
+
+### Sequencing
+
+Do this with the fresh repo that replaces this one before wider sharing, so the
+rename does not become history to carry. Both repos should cut over together —
+nixlap pins the daemon by flake input, so a half-done rename does not build.
+
+---
+
 ## Hibernation: `suspend-then-hibernate` does not fire
 
 `settings.hibernate` is `true` and the swapfile and resume offset are set, but
