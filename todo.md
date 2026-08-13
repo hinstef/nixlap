@@ -1,77 +1,71 @@
 # TODO
 
-## nixadmin — Phase 2: pi.dev extensions for NixOS tools
-
-Write TypeScript extensions for pi.dev that give it NixOS-specific tools:
-- Read/edit files in the config repo
-- Trigger nixos-rebuild via the Phase 3 helper socket
-- Read systemd journal logs
-
-See `docs/nixadmin-v2-spec.md` sections 7 and 9 for the tool set design.
+Open items for this config. nixadmin's own roadmap lives in its repo
+(`github:hinstef/nixadmin`), not here — this file used to track its phases back
+when the module was vendored in `modules/nixos/`.
 
 ---
 
-## nixadmin — Phase 3: Privileged Helper Daemon
+## Hibernation: `suspend-then-hibernate` does not fire
 
-Replace the current NOPASSWD sudoers rules for `nixos-rebuild` with a proper
-scoped Unix socket helper. See `docs/nixadmin-v2-spec.md` section 6 for the
-full design.
+`settings.hibernate` is `true` and the swapfile and resume offset are set, but
+closing the lid suspends and then stays suspended past `HibernateDelaySec`.
 
-- Small daemon listening on `/run/nixadmin-helper.sock`
-- Accepts only `test | switch | revert` commands (no arbitrary shell)
-- Runs `nixos-rebuild` as root, streams output back over the socket
-- pi.dev extension calls the socket instead of invoking sudo directly
-- Remove NOPASSWD sudoers rules from `nixadmin.nix` once done
+Current config (`modules/nixos/common.nix`):
 
----
-
-# Hibernation Fix TODO
-
-## Problem
-`suspend-then-hibernate` not kicking in after 45min when lid is closed.
-
----
-
-## Likely Causes
-
-### 1. Spurious wakeups (most likely)
-`suspend-then-hibernate` sets an RTC alarm to wake after 45min and then hibernate.
-If something (USB, network, bluetooth) wakes the system before the RTC fires, it just stays awake.
-
-```bash
-# Check wake events from previous boot
-journalctl -b -1 | grep -E "Wake|wake|PM:|suspend|hibernate"
-
-# See which devices can wake the system
-cat /proc/acpi/wakeup
-```
-
-### 2. `SuspendEstimationSec` too high
-Current config:
 ```nix
 HibernateDelaySec = "45min";
-SuspendEstimationSec = "60min";  # if battery < 60min remaining, skip suspend -> hibernate immediately
-```
-The 60min threshold may interfere with battery-based logic. Try lowering:
-```nix
-SuspendEstimationSec = "45min";
+SuspendEstimationSec = "60min";
 ```
 
-### 3. `settings.hibernate` not `true`
-The entire sleep config block is gated on `lib.mkIf settings.hibernate` — confirm the flag is set.
+### Likely causes
+
+1. **Spurious wakeups (most likely).** `suspend-then-hibernate` sets an RTC alarm
+   and hibernates when it fires. Anything that wakes the machine first — USB,
+   network, bluetooth — leaves it awake instead.
+
+   ```bash
+   journalctl -b -1 | grep -E "Wake|wake|PM:|suspend|hibernate"
+   cat /proc/acpi/wakeup                 # devices allowed to wake the system
+   ```
+
+2. **`SuspendEstimationSec` interfering.** If the estimated battery runtime falls
+   below this, logind skips suspend and hibernates immediately — the 60min
+   threshold may be distorting the battery-based path. Try dropping it to 45min.
+
+### Debugging
+
+```bash
+journalctl -b -1 | grep -iE "sleep|suspend|hibernate|rtc|wake"
+cat /sys/class/rtc/rtc0/wakealarm      # run right after lid close, before sleep
+cat /etc/systemd/sleep.conf.d/*.conf   # confirm the config actually applied
+systemctl cat systemd-suspend-then-hibernate.service
+```
 
 ---
 
-## Debugging Commands
+## WiFi associates on 2.4 GHz instead of 5 GHz
 
-```bash
-# Check sleep events from last boot
-journalctl -b -1 | grep -iE "sleep|suspend|hibernate|rtc|wake"
+The router advertises one SSID on both bands and the laptop settles on 2.4 GHz
+(~2437 MHz), so WiFi 6 link rates are never reached.
 
-# Check RTC alarm was set (run immediately after lid close, before sleep)
-cat /sys/class/rtc/rtc0/wakealarm
+Options, cheapest first:
 
-# Verify sleep config is applied
-cat /etc/systemd/sleep.conf.d/*.conf
-systemctl cat systemd-suspend-then-hibernate.service
-```
+- set `band=a` on the connection profile to pin it to 5 GHz
+- raise the 5 GHz BSSID's priority rather than hard-pinning, so the 2.4 GHz band
+  still works as a fallback out of range
+
+Worth deciding whether this belongs in the repo at all: NetworkManager profiles
+are currently imperative, and declaring one here means putting the SSID in a
+public repo.
+
+---
+
+## Repo hygiene
+
+- `docs/` still describes nixadmin as it looked when it lived in this repo —
+  three files, ~650 lines, six references to modules that no longer exist.
+  Decide: delete, move to the nixadmin repo, or keep and mark historical.
+- No CI. A build check is impossible for anyone else — the `private` input is
+  SSH-gated — but a lint-only workflow (`nix fmt --check`, `statix`, `deadnix`)
+  needs no eval and would run today.
