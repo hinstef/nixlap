@@ -5,6 +5,25 @@ Flake-based NixOS config for a single laptop.
 `flake.nix` and `hosts/laptop/default.nix` are the source of truth for what is
 enabled. This file only covers what you cannot read off them.
 
+## nixadmin
+
+This machine is administered by [nixadmin](https://github.com/hinstef/nixadmin) —
+a daemon that watches system state, explains it in plain language, and applies
+changes to this repo with consent. The two repos complement each other: nixadmin
+is the agent, this is the configuration it reads and rebuilds. Its design docs,
+including the ones that used to live here in `docs/`, are in that repo.
+
+**It is optional.** Nothing else here depends on it, and the config is a perfectly
+ordinary NixOS flake without it. To drop it, remove three things:
+
+- the `nixadmin` input in `flake.nix`
+- `inputs.nixadmin.nixosModules.default` from the module list in `flake.nix`
+- the `services.nixadmin` block in `hosts/laptop/default.nix`
+
+Read the [security model](#security-model) before enabling it. An agent that can
+rebuild the system is a root path, and that is a deliberate choice rather than an
+oversight.
+
 ## Private repo (required)
 
 `settings.nix`, `hardware-configuration.nix` and `secrets/` live in a separate

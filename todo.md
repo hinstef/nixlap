@@ -63,9 +63,6 @@ public repo.
 
 ## Repo hygiene
 
-- `docs/` still describes nixadmin as it looked when it lived in this repo —
-  three files, ~650 lines, six references to modules that no longer exist.
-  Decide: delete, move to the nixadmin repo, or keep and mark historical.
 - No CI. A build check is impossible for anyone else — the `private` input is
   SSH-gated — but a lint-only workflow (`nix fmt --check`, `statix`, `deadnix`)
   needs no eval and would run today.
