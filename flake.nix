@@ -30,7 +30,20 @@
   outputs = { nixpkgs, private, ... }@inputs:
     let
       userSettings = import "${private}/settings.nix";
-      settings = userSettings // {
+
+      # A settings.nix missing a key fails deep inside a module with a trace that
+      # points at nixpkgs rather than at the typo, so check the shape up front
+      # and name the file the reader has to go fix.
+      requiredSettings = [ "username" "fullName" "email" "hostname" "timezone" "locale" "hibernate" ];
+      missingSettings = builtins.filter (k: !(userSettings ? ${k})) requiredSettings;
+      checkedSettings =
+        if missingSettings == [ ] then userSettings
+        else throw ''
+          settings.nix (from the `private` flake input) is missing: ${builtins.concatStringsSep ", " missingSettings}
+          See settings.nix.example in this repo for the expected contents.
+        '';
+
+      settings = checkedSettings // {
         # Where this checkout lives. services.nixadmin rebuilds from it, and it
         # keeps that path out of the host config. Overridable from settings.nix.
         flakeDir = userSettings.flakeDir or "/home/${userSettings.username}/workspace/nixlap";

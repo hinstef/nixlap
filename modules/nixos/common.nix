@@ -54,6 +54,14 @@ in
   # Polkit
   security.polkit.enable = true;
 
+  # Already the NixOS default, but a laptop that roams onto hotel and conference
+  # networks should state its posture rather than inherit it — the default is
+  # then something this config asserts, not something a nixpkgs change could
+  # quietly take away. Nothing is listening: no port is opened anywhere in this
+  # repo, and the one module that would open one on its own (avahi, via
+  # printing.nix) has openFirewall turned off.
+  networking.firewall.enable = true;
+
   # Power management
   powerManagement.enable = true;
   services.power-profiles-daemon.enable = true;
@@ -96,4 +104,28 @@ in
   # 6. Reboot & test with: sudo systemctl hibernate
 
   swapDevices = lib.mkIf settings.hibernate [ { device = "/swapfile"; } ];
+
+  # Without these, hibernate = true with the rest of step 1-4 skipped builds and
+  # boots perfectly happily — the kernel just gets a bare `resume_offset=`, and
+  # the failure only shows up as a machine that cold-boots out of hibernation
+  # having lost the session. Fail the build instead.
+  assertions = [
+    {
+      assertion = settings.hibernate -> settings.resumeOffset != "";
+      message = ''
+        settings.hibernate is true but settings.resumeOffset is empty.
+        Create the swapfile first (see the steps in modules/nixos/common.nix),
+        then read the offset with:
+          sudo btrfs inspect-internal map-swapfile -r /swapfile
+      '';
+    }
+    {
+      assertion = settings.hibernate -> settings.resumeDevice != "";
+      message = ''
+        settings.hibernate is true but settings.resumeDevice is empty.
+        It should name the unlocked LUKS device holding the swapfile,
+        e.g. "/dev/mapper/cryptroot".
+      '';
+    }
+  ];
 }
