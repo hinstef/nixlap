@@ -31,9 +31,17 @@ sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops secrets/users.yaml
 sudo chown "$(id -u):$(id -g)" secrets/users.yaml
 ```
 
+Then `nixos-rebuild switch` to apply it.
+
 Verify before logging out. `users.users.root.hashedPassword = "!"` locks root, so
 a bad hash means no login and no sudo — check with `su - <username>` from a shell
 you still have open, not by rebooting.
+
+This only works because of `users.mutableUsers = false`. With the NixOS default
+(`true`), `hashedPasswordFile` is consulted only for accounts that do not yet
+exist in `/etc/shadow`, so on an installed system rotating the secret changes
+nothing and reports no error. The trade is that `passwd` no longer sticks —
+the sops file is the only way to change the password.
 
 The login-password key must be named `<username>-password`; `modules/nixos/secrets.nix`
 derives it from `settings.username` rather than hardcoding it.

@@ -32,6 +32,17 @@
 
   i18n.defaultLocale = settings.locale;
 
+  # Required for hashedPasswordFile to mean anything after first boot. With the
+  # default (true), update-users-groups.pl only consults the configured hash for
+  # accounts missing from /etc/shadow — an existing user keeps whatever is
+  # already there, so rotating the sops secret changes nothing and does so
+  # silently. See the `# FIXME`-marked lines in that script upstream.
+  #
+  # The cost is that `passwd` no longer sticks: the password lives in
+  # secrets/users.yaml and rotating it means editing that file and switching.
+  # That is the intent here anyway — otherwise the sops secret is decorative.
+  users.mutableUsers = false;
+
   users.users.root.hashedPassword = "!";
 
   users.users.${settings.username} = {
