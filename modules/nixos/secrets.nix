@@ -1,4 +1,9 @@
-{ pkgs, inputs, settings, ... }:
+{
+  pkgs,
+  inputs,
+  settings,
+  ...
+}:
 
 {
   # sops-nix. The age key lives outside the store at /var/lib/sops-nix/key.txt

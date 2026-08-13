@@ -27,21 +27,32 @@
     };
   };
 
-  outputs = { nixpkgs, private, ... }@inputs:
+  outputs =
+    { nixpkgs, private, ... }@inputs:
     let
       userSettings = import "${private}/settings.nix";
 
       # A settings.nix missing a key fails deep inside a module with a trace that
       # points at nixpkgs rather than at the typo, so check the shape up front
       # and name the file the reader has to go fix.
-      requiredSettings = [ "username" "fullName" "email" "hostname" "timezone" "locale" "hibernate" ];
+      requiredSettings = [
+        "username"
+        "fullName"
+        "email"
+        "hostname"
+        "timezone"
+        "locale"
+        "hibernate"
+      ];
       missingSettings = builtins.filter (k: !(userSettings ? ${k})) requiredSettings;
       checkedSettings =
-        if missingSettings == [ ] then userSettings
-        else throw ''
-          settings.nix (from the `private` flake input) is missing: ${builtins.concatStringsSep ", " missingSettings}
-          See settings.nix.example in this repo for the expected contents.
-        '';
+        if missingSettings == [ ] then
+          userSettings
+        else
+          throw ''
+            settings.nix (from the `private` flake input) is missing: ${builtins.concatStringsSep ", " missingSettings}
+            See settings.nix.example in this repo for the expected contents.
+          '';
 
       settings = checkedSettings // {
         # Where this checkout lives. services.nixadmin rebuilds from it, and it
@@ -58,6 +69,7 @@
           inputs.nixadmin.nixosModules.default
         ];
       };
+      system = laptop.pkgs.stdenv.hostPlatform.system;
     in
     {
       nixosConfigurations.${settings.hostname} = laptop;
@@ -65,7 +77,10 @@
       # `nix flake check` builds this, so it is a real build and not just an eval.
       # Same derivation nixos-rebuild produces, so a check followed by a switch
       # costs nothing extra — the switch reuses it from the store.
-      checks.${laptop.pkgs.stdenv.hostPlatform.system}.toplevel =
-        laptop.config.system.build.toplevel;
+      checks.${system}.toplevel = laptop.config.system.build.toplevel;
+
+      # Makes `nix fmt` work without a devShell or a globally installed nixfmt,
+      # and pins which formatter that is — the whole tree is formatted with it.
+      formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt;
     };
 }

@@ -1,4 +1,9 @@
-{ pkgs, inputs, settings, ... }:
+{
+  pkgs,
+  inputs,
+  settings,
+  ...
+}:
 
 {
   imports = [ ./cosmic-settings.nix ];
@@ -75,7 +80,7 @@
     enable = true;
     settings = {
       user = {
-        name  = settings.fullName;
+        name = settings.fullName;
         email = settings.email;
       };
       init.defaultBranch = "main";

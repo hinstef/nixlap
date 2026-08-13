@@ -1,4 +1,9 @@
-{ pkgs, lib, settings, ... }:
+{
+  pkgs,
+  lib,
+  settings,
+  ...
+}:
 
 let
   # What the lid and the power key do. Hibernating without a swapfile just fails,
@@ -10,7 +15,10 @@ in
   nixpkgs.config.allowUnfree = true;
 
   # Enable flakes
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
 
   # Garbage collection
   nix.gc = {
@@ -24,7 +32,10 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
 
   boot.kernelPackages = pkgs.linuxPackages_zen;
-  boot.kernelParams = [ "amd_pstate=active" ] ++ lib.optionals settings.hibernate [ "resume_offset=${settings.resumeOffset}" ];
+  boot.kernelParams = [
+    "amd_pstate=active"
+  ]
+  ++ lib.optionals settings.hibernate [ "resume_offset=${settings.resumeOffset}" ];
   boot.resumeDevice = lib.mkIf settings.hibernate settings.resumeDevice;
 
   # Splash screen

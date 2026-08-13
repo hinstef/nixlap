@@ -1,0 +1,23 @@
+# statix is generic Nix advice, and three of its lints argue against NixOS module
+# idiom rather than for it. Disabled deliberately, not because they were noisy:
+#
+#   repeated_keys        wants `boot = { loader.systemd-boot.enable = ...; }` in
+#                        place of repeated `boot.loader.*` paths. Flat dotted
+#                        attributes are how every module in nixpkgs is written,
+#                        and they diff a line at a time instead of a block.
+#
+#   empty_pattern        wants `_:` where a module takes no arguments. `{ ... }:`
+#                        is the module header convention and stays correct when
+#                        an argument is later needed.
+#
+#   manual_inherit_from  wants `inherit (settings) hostname;` inside option
+#                        blocks whose neighbours are `user = settings.username;`
+#                        — same source, different name, so it cannot be inherited
+#                        too. Applying it half-converts a block into two styles.
+#
+# Everything else statix knows about stays on.
+disabled = [
+  "repeated_keys",
+  "empty_pattern",
+  "manual_inherit_from",
+]

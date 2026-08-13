@@ -1,4 +1,10 @@
-{ pkgs, config, inputs, settings, ... }:
+{
+  pkgs,
+  config,
+  inputs,
+  settings,
+  ...
+}:
 
 {
   imports = [
@@ -12,12 +18,12 @@
   ];
 
   services.nixadmin = {
-    enable       = true;
-    user         = settings.username;
-    flakeDir     = settings.flakeDir;
-    hostname     = settings.hostname;
-    defaultChain = "local";          # local chain is proven; remote needs Hermes/API
-    local.model  = "qwen2.5:3b";
+    enable = true;
+    user = settings.username;
+    flakeDir = settings.flakeDir;
+    hostname = settings.hostname;
+    defaultChain = "local"; # local chain is proven; remote needs Hermes/API
+    local.model = "qwen2.5:3b";
     # Extra modules (system, power, performance, bluetooth, updates, security)
     # discovered via entry points from the nixadmin-extras package.
     extraModules = [ inputs.nixadmin.packages.${pkgs.stdenv.hostPlatform.system}.nixadmin-extras ];
@@ -48,7 +54,12 @@
   users.users.${settings.username} = {
     isNormalUser = true;
     description = settings.fullName;
-    extraGroups = [ "networkmanager" "wheel" "video" "input" ];
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "video"
+      "input"
+    ];
     shell = pkgs.zsh;
     # Never `hashedPassword` from a nix value — that lands world-readable (0444)
     # in /nix/store via users-groups.json. sops decrypts to /run/secrets-for-users.
