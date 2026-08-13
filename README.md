@@ -7,26 +7,64 @@ enabled. This file only covers what you cannot read off them.
 
 ## Private repo (required)
 
-`settings.nix` and `hardware-configuration.nix` live in a separate repo, wired in
-as the `private` input in `flake.nix`. Copy `settings.nix.example`, fill it in,
-and point that input at your own repo.
+`settings.nix`, `hardware-configuration.nix` and `secrets/` live in a separate
+repo, wired in as the `private` input in `flake.nix`. Copy `settings.nix.example`,
+fill it in, and point that input at your own repo.
 
-Put nothing secret in it. Flake inputs are copied into `/nix/store` world-readable,
-so "private on GitHub" is not "secret on the machine".
+Put nothing secret in it *unencrypted*. Flake inputs are copied into `/nix/store`
+world-readable, so "private on GitHub" is not "secret on the machine". The sops
+file is the exception: it is ciphertext, and its plaintext never enters the store.
 
 ## Secrets
 
-sops-nix. The age key is at `/var/lib/sops-nix/key.txt` (root, `0600`) — outside
-git and outside the store. **Back it up**; without it a rebuild cannot decrypt
-`secrets/`, and the login password comes from there.
+sops-nix, with `secrets/users.yaml` and `.sops.yaml` in the private repo. The age
+key is at `/var/lib/sops-nix/key.txt` (root, `0600`) — outside git and outside the
+store. **Back it up**; without it a rebuild cannot decrypt the login password.
+
+The key is root-owned, so editing runs under sudo and the file needs chowning
+back afterwards:
 
 ```bash
-sops secrets/users.yaml      # edit secrets
-mkpasswd -m yescrypt         # new login hash -> <username>-password
+cd <private repo>
+mkpasswd -m yescrypt                                                    # new login hash
+sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt sops secrets/users.yaml
+sudo chown "$(id -u):$(id -g)" secrets/users.yaml
 ```
+
+Verify before logging out. `users.users.root.hashedPassword = "!"` locks root, so
+a bad hash means no login and no sudo — check with `su - <username>` from a shell
+you still have open, not by rebooting.
 
 The login-password key must be named `<username>-password`; `modules/nixos/secrets.nix`
 derives it from `settings.username` rather than hardcoding it.
+
+The encrypted file is deliberately not in this repo. age is strong enough that
+publishing ciphertext is not an immediate problem, but a public repo publishes it
+*permanently* — forks, mirrors and archives keep serving a blob long after the
+branch it came from is deleted. That would make the password hash's secrecy rest
+forever on the age key never leaking. The private repo is the second lock.
+
+## Security model
+
+Worth stating plainly, since this config is public and describes a real machine.
+
+- **Nothing listens.** The firewall is on and no port is opened anywhere in this
+  repo. `services.avahi.openFirewall` is explicitly off, which is why network
+  printer discovery does not work — see `modules/nixos/printing.nix`.
+- **Disk is encrypted, unlock is automatic.** LUKS unlocks via TPM2 bound to
+  PCRs 0+2. That trades "attacker with the powered-off laptop needs a passphrase"
+  for convenience: an attacker who takes the machine still faces the login
+  password, but not a pre-boot secret. Drop the TPM enrollment if that trade is
+  wrong for you.
+- **`nix-ld` is on.** Arbitrary downloaded dynamic binaries will run. Convenient,
+  and a deliberate weakening of the "only Nix-built binaries execute" property.
+- **An LLM agent can reach root.** `services.nixadmin` plus its helper socket
+  means anything running as the login user can edit this flake and ask for a
+  `nixos-rebuild switch`. Activation scripts run as root, so user-level code
+  execution is a path to root here. This is intended — the machine is
+  administered by an agent — but it is the config's weakest assumption, and the
+  reason `system.autoUpgrade` was removed (below). Do not copy this part
+  unthinkingly.
 
 ## Build
 

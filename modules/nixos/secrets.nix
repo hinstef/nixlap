@@ -1,11 +1,17 @@
-{ pkgs, settings, ... }:
+{ pkgs, inputs, settings, ... }:
 
 {
   # sops-nix. The age key lives outside the store at /var/lib/sops-nix/key.txt
   # (root-owned, 0600) and is deliberately not managed by nix.
   # Provision: age-keygen -o /var/lib/sops-nix/key.txt
-  # Edit secrets: sops secrets/users.yaml
-  sops.defaultSopsFile = ../../secrets/users.yaml;
+  #
+  # The encrypted file lives in the private repo, not here. age holds up fine on
+  # its own, but a public repo publishes its ciphertext permanently — forks and
+  # archives keep serving a blob after the branch it came from is gone, so its
+  # secrecy would rest forever on the age key never leaking. Keeping it in the
+  # private repo puts a second lock on it instead of betting on the one.
+  # Edit secrets: cd <private repo> && sops secrets/users.yaml
+  sops.defaultSopsFile = "${inputs.private}/secrets/users.yaml";
   sops.age.keyFile = "/var/lib/sops-nix/key.txt";
 
   # neededForUsers decrypts into /run/secrets-for-users *before* user activation,

@@ -3,6 +3,10 @@
 # Your private repo should contain:
 #   - settings.nix  (copy this file, fill in real values)
 #   - hardware-configuration.nix  (copy from /etc/nixos/ after running nixos-generate-config)
+#   - .sops.yaml and secrets/users.yaml  (sops-encrypted; see the Secrets section of the main README)
+#
+# username, fullName, email, hostname, timezone, locale and hibernate are all
+# required — flake.nix rejects the build by name if one is missing.
 
 {
   # User account
