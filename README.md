@@ -22,9 +22,11 @@ ordinary NixOS flake without it. To drop it, remove three things:
 - `inputs.nixadmin.nixosModules.default` from the module list in `flake.nix`
 - the `services.nixadmin` block in `hosts/laptop/default.nix`
 
-Read the [security model](#security-model) before enabling it. An agent that can
-rebuild the system is a root path, and that is a deliberate choice rather than an
-oversight.
+The [security model](#security-model) covers what it can and cannot do. Short
+version: the agent gets no shell and no privilege of its own — it can request a
+handful of named operations through a boundary it does not control, and applying
+a change needs a human. The design goal is a predictable path for common tasks,
+which is a different thing from pointing a model at a root shell.
 
 ## Private repo (required)
 
@@ -87,13 +89,28 @@ Worth stating plainly, since this config is public and describes a real machine.
   wrong for you.
 - **`nix-ld` is on.** Arbitrary downloaded dynamic binaries will run. Convenient,
   and a deliberate weakening of the "only Nix-built binaries execute" property.
-- **An LLM agent can reach root.** `services.nixadmin` plus its helper socket
-  means anything running as the login user can edit this flake and ask for a
-  `nixos-rebuild switch`. Activation scripts run as root, so user-level code
-  execution is a path to root here. This is intended — the machine is
-  administered by an agent — but it is the config's weakest assumption, and the
-  reason `system.autoUpgrade` was removed (below). Do not copy this part
-  unthinkingly.
+- **The agent is not given root.** `services.nixadmin` does not hand a model a
+  shell. The daemon runs as a *user* service and holds no privilege at all;
+  everything privileged goes to a separate root helper over a Unix socket that
+  accepts a fixed set of actions — `test`, `switch`, `boot`, `revert`, and a
+  `restart` of a systemd unit. The action is an enum, not a command; the unit
+  name is checked for well-formedness and refused for the helper's own unit,
+  though any valid unit name is otherwise accepted. No shell is involved and no
+  argument is interpolated into a command string. `switch` additionally
+  requires an explicit human confirmation *and* a `test` that already succeeded
+  in the same session, decided on the helper's real exit code rather than on
+  what the build output happens to say. Those properties are enforced in code,
+  so they hold regardless of what the model does — the point is a predictable
+  path for common tasks, not an LLM improvising against a root shell.
+- **The residual is the socket's group, not the agent.** That helper socket is
+  `root:nixadmin` `0660` and the login user is in that group, so anything already
+  running as that user can talk to it directly and bypass the daemon's
+  confirmation gate. It is still confined to those actions against a flake
+  directory the request cannot redirect — but the flake directory is
+  user-writable, so a compromised account can change what a `switch` would
+  activate. That is a property of granting the account socket access, not
+  something the agent is given, and it is the reason `system.autoUpgrade` was
+  removed (below): the same reasoning applied to an unattended timer.
 
 ## Build
 
