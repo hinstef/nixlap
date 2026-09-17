@@ -94,7 +94,13 @@ in
   services.tailscale.enable = true;
   services.fwupd.enable = true;
 
-  programs.nix-ld.enable = true;
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      glib
+      libsecret
+    ];
+  };
 
   # Distributes hardware interrupts across CPU cores, prevents one core from
   # handling all I/O on multi-core AMD systems.

@@ -36,6 +36,7 @@
     vscode
     zellij # terminal multiplexer
     claude-code
+    codex
     beads # bd — git-backed issue tracker
     inputs.nix-pi.packages.${pkgs.stdenv.hostPlatform.system}.default
 
@@ -53,6 +54,7 @@
 
     # Data
     jq
+    papers
   ];
 
   programs.zsh = {
