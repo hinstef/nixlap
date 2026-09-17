@@ -12,8 +12,8 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
-    nix-pi.url = "github:hinstef/nix-pi";
-    nix-pi.inputs.nixpkgs.follows = "nixpkgs";
+    # nix-pi.url = "github:hinstef/nix-pi";
+    # nix-pi.inputs.nixpkgs.follows = "nixpkgs";
 
     nixadmin.url = "github:hinstef/nixadmin/main";
     nixadmin.inputs.nixpkgs.follows = "nixpkgs";
