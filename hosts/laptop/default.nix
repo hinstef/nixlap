@@ -1,5 +1,6 @@
 {
   pkgs,
+  lib,
   config,
   inputs,
   settings,
@@ -27,7 +28,7 @@
     # Extra modules (system, power, performance, bluetooth, updates, security)
     # discovered via entry points from the nixadmin-extras package.
     extraModules = [ inputs.nixadmin.packages.${pkgs.stdenv.hostPlatform.system}.nixadmin-extras ];
-    # remote.model = "claude-sonnet-4-5";  # used once a Hermes proxy / API base is set
+    # remote.model = "claude-sonnet-4-5";
     # remote.base  = "http://localhost:4000";
   };
 
@@ -76,6 +77,16 @@
 
   programs.zsh.enable = true;
 
+  environment.systemPackages = [
+    (pkgs.writeShellApplication {
+      name = "upgrade-system";
+      runtimeInputs = [ pkgs.nix ];
+      text = ''
+        exec nix run ${lib.escapeShellArg "${settings.flakeDir}#update-and-switch"}
+      '';
+    })
+  ];
+
   # Enable Steam
   programs.steam.enable = true;
   programs.steam.gamescopeSession.enable = true;
@@ -90,8 +101,7 @@
       General = {
         # Shows battery charge of connected devices on supported
         Experimental = true;
-        # When enabled other devices can connect faster to us, however
-        # the tradeoff is increased power consumption.
+        # disable for power saving
         FastConnectable = false;
       };
     };
@@ -99,5 +109,5 @@
 
   # WARNING: Do NOT change this. It is NOT your NixOS version — it controls backward compatibility.
   # See: https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
-  system.stateVersion = "26.05";
+  system.stateVersion = "25.11";
 }

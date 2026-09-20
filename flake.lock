@@ -35,26 +35,6 @@
         "type": "github"
       }
     },
-    "nix-pi": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1779508846,
-        "narHash": "sha256-qA1Ql5LOU76L+nT5g/aEaDzVjF3/hEG9Pka8sYIyBok=",
-        "owner": "hinstef",
-        "repo": "nix-pi",
-        "rev": "1c17b84cd1392145164f23c2f56b25a338dd0da9",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hinstef",
-        "repo": "nix-pi",
-        "type": "github"
-      }
-    },
     "nixadmin": {
       "inputs": {
         "nixpkgs": [
@@ -112,7 +92,6 @@
       "inputs": {
         "home-manager": "home-manager",
         "nix-flatpak": "nix-flatpak",
-        "nix-pi": "nix-pi",
         "nixadmin": "nixadmin",
         "nixpkgs": "nixpkgs",
         "private": "private",

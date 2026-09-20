@@ -1,9 +1,18 @@
 { pkgs, ... }:
 
+let
+  protonmailBridge = pkgs.callPackage ../../packages/protonmail-bridge/package.nix { };
+in
 {
   environment.systemPackages = with pkgs; [
     cosmic-files
+    (callPackage ../../packages/protonmail-desktop/package.nix { })
   ];
+
+  services.protonmail-bridge = {
+    enable = true;
+    package = protonmailBridge;
+  };
 
   hardware.graphics = {
     enable = true;

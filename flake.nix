@@ -12,9 +12,6 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
-    # nix-pi.url = "github:hinstef/nix-pi";
-    # nix-pi.inputs.nixpkgs.follows = "nixpkgs";
-
     nixadmin.url = "github:hinstef/nixadmin/main";
     nixadmin.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -70,9 +67,66 @@
         ];
       };
       system = laptop.pkgs.stdenv.hostPlatform.system;
+      pkgs = nixpkgs.legacyPackages.${system};
+      updateProtonmail = pkgs.writeShellApplication {
+        name = "update-protonmail";
+        runtimeInputs = with pkgs; [
+          coreutils
+          curl
+          gitMinimal
+          gnused
+          jq
+          nix
+        ];
+        text = builtins.readFile ./packages/protonmail-desktop/update.sh;
+      };
+      updateProtonmailBridge = pkgs.writeShellApplication {
+        name = "update-protonmail-bridge";
+        runtimeInputs = with pkgs; [
+          coreutils
+          curl
+          gitMinimal
+          gnupg
+          gnused
+          jq
+          nix
+        ];
+        text = builtins.readFile ./packages/protonmail-bridge/update.sh;
+      };
     in
     {
       nixosConfigurations.${settings.hostname} = laptop;
+
+      apps.${system} = {
+        update-protonmail = {
+          type = "app";
+          program = "${updateProtonmail}/bin/update-protonmail";
+        };
+        update-protonmail-bridge = {
+          type = "app";
+          program = "${updateProtonmailBridge}/bin/update-protonmail-bridge";
+        };
+        update-and-switch = {
+          type = "app";
+          program = "${
+            pkgs.writeShellApplication {
+              name = "update-and-switch";
+              runtimeInputs = [
+                pkgs.gitMinimal
+                updateProtonmail
+                updateProtonmailBridge
+              ];
+              text = ''
+                repo_root=${nixpkgs.lib.escapeShellArg settings.flakeDir}
+                cd "$repo_root"
+                update-protonmail
+                update-protonmail-bridge
+                exec sudo nixos-rebuild switch --flake "$repo_root#${settings.hostname}"
+              '';
+            }
+          }/bin/update-and-switch";
+        };
+      };
 
       # `nix flake check` builds this, so it is a real build and not just an eval.
       # Same derivation nixos-rebuild produces, so a check followed by a switch

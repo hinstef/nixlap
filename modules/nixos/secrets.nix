@@ -19,6 +19,17 @@
   sops.defaultSopsFile = "${inputs.private}/secrets/users.yaml";
   sops.age.keyFile = "/var/lib/sops-nix/key.txt";
 
+  # TODO: Remove this override once sops-nix uses buildGo126Module or newer.
+  # sops-nix still names the Go 1.25 builder, which was removed from unstable.
+  # Go 1.26 remains compatible with its Go 1.25 module.
+  sops.package =
+    let
+      sopsPkgs = pkgs.extend (_final: prev: {
+        buildGo125Module = prev.buildGo126Module;
+      });
+    in
+    (import inputs.sops-nix { pkgs = sopsPkgs; }).sops-install-secrets;
+
   # neededForUsers decrypts into /run/secrets-for-users *before* user activation,
   # which is what makes users.users.*.hashedPasswordFile work at all. Secrets
   # declared this way are root-only by design, so owner/mode must not be set.

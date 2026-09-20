@@ -38,7 +38,6 @@ in
   ++ lib.optionals settings.hibernate [ "resume_offset=${settings.resumeOffset}" ];
   boot.resumeDevice = lib.mkIf settings.hibernate settings.resumeDevice;
 
-  # Splash screen
   boot.plymouth.enable = true;
 
   hardware.enableAllFirmware = true;
@@ -57,20 +56,10 @@ in
     fileSystems = [ "/" ];
   };
 
-  # Fingerprint reader. security.pam.services.*.fprintAuth already defaults to
-  # services.fprintd.enable, so sudo/login/greeter need no per-service opt-in —
-  # only deviations from that default are worth writing down (see cosmic.nix).
   services.fprintd.enable = true;
 
-  # Polkit
   security.polkit.enable = true;
 
-  # Already the NixOS default, but a laptop that roams onto hotel and conference
-  # networks should state its posture rather than inherit it — the default is
-  # then something this config asserts, not something a nixpkgs change could
-  # quietly take away. Nothing is listening: no port is opened anywhere in this
-  # repo, and the one module that would open one on its own (avahi, via
-  # printing.nix) has openFirewall turned off.
   networking.firewall.enable = true;
 
   # Power management

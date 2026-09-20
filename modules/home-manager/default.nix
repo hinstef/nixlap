@@ -13,7 +13,6 @@
 
   # nixadmin-apps is deliberately absent: it comes from the nixadmin flake module
   # via environment.systemPackages, and a copy here shadowed it on PATH.
-  # Steam is system-wide (hosts/laptop/default.nix) because it needs udev rules.
   home.packages = with pkgs; [
     # Desktop apps
     firefox
@@ -27,18 +26,18 @@
     rendercv
 
     # System tools
-    mission-center
     gnome-disk-utility
     usbutils
     tree
+    openlogi
 
     # Shell / editors
     vscode
     zellij # terminal multiplexer
     claude-code
     codex
+    opencode
     beads # bd — git-backed issue tracker
-    inputs.nix-pi.packages.${pkgs.stdenv.hostPlatform.system}.default
 
     # Containers & Kubernetes
     podman-desktop
@@ -93,5 +92,5 @@
 
   # WARNING: Do NOT change this. It is NOT your NixOS version — it controls backward compatibility.
   # See: https://nixos.wiki/wiki/FAQ/When_do_I_update_stateVersion
-  home.stateVersion = "26.05";
+  home.stateVersion = "25.11";
 }
