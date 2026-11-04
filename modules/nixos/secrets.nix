@@ -24,9 +24,11 @@
   # Go 1.26 remains compatible with its Go 1.25 module.
   sops.package =
     let
-      sopsPkgs = pkgs.extend (_final: prev: {
-        buildGo125Module = prev.buildGo126Module;
-      });
+      sopsPkgs = pkgs.extend (
+        _final: prev: {
+          buildGo125Module = prev.buildGo126Module;
+        }
+      );
     in
     (import inputs.sops-nix { pkgs = sopsPkgs; }).sops-install-secrets;
 

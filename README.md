@@ -1,6 +1,6 @@
 # NixOS Laptop Configuration
 
-[![lint](https://github.com/hinstef/nixlap/actions/workflows/lint.yml/badge.svg)](https://github.com/hinstef/nixlap/actions/workflows/lint.yml)
+[![checks](https://github.com/hinstef/nixlap/actions/workflows/lint.yml/badge.svg)](https://github.com/hinstef/nixlap/actions/workflows/lint.yml)
 
 Flake-based NixOS config for a single laptop.
 
@@ -116,40 +116,108 @@ Worth stating plainly, since this config is public and describes a real machine.
 
 ```bash
 nix flake check                                                          # build check, no sudo
-sudo nixos-rebuild switch --flake .#$(hostname)
+sudo nixos-rebuild boot --flake .#$(hostname)                             # use on next boot
 ```
 
 The flake output is named after `settings.hostname`, so it is whatever you set.
 `checks` builds the host's `system.build.toplevel`, so `nix flake check` is a full
 build, not just an eval.
 
-Note `nix flake check` and `.#` read the *committed* tree and ignore untracked
-files — a new module is invisible to them until at least `git add -N`.
+Local Git flakes include working-tree edits to tracked files, including
+uncommitted edits. New files are invisible until at least `git add -N`.
+
+CI runs formatting, Nix lint, ShellCheck, upgrade-command tests, and evaluation
+of both desktop choices. The evaluations use the public dummy private input in
+`tests/fixtures/private`, so no credentials or real settings are needed:
+
+```bash
+bash scripts/check-desktops.sh
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+The fixture is for evaluation only; never build or activate it as a real host.
+Evaluation catches invalid options and assertions, but desktop startup and
+hardware behavior still need testing in a real session.
+
+## Switching desktops
+
+Set `desktop.environment` in `hosts/laptop/default.nix` to `"kde"` or `"cosmic"`,
+then rebuild:
+
+```bash
+sudo nixos-rebuild boot --flake .#$(hostname)
+```
+
+COSMIC uses cosmic-greeter; KDE Plasma uses SDDM and Wayland. The selector enables
+only the chosen desktop and login manager. Applications, Proton Mail Bridge,
+graphics support, and touchpad defaults are shared.
+
+Reboot after the build succeeds to start with the selected desktop. `boot`
+leaves the current session running; `switch` can interrupt it when changing the
+login manager. To switch back, change the same setting and rebuild again.
+
+Proton Mail and Pass use the nixpkgs packages, which repackage Proton's official
+applications with Nix's Electron. A small launch override retains XWayland for
+the COSMIC rendering workaround. Their versions update with `flake.lock`.
+Bridge retains the verified official binary package in
+`packages/protonmail-bridge/`, including its GUI and signing-key verification.
+
+ChatGPT uses nixpkgs' `chatgpt` package, which repackages OpenAI's official
+Linux `.deb` with NixOS compatibility fixes. It is available on both desktops
+and updates with `flake.lock`.
+
+Both desktops keep their preferences in your home directory. The Home Manager
+COSMIC battery setting stays declared even while using KDE, so switching does
+not remove it. Rebuilding does not reset mutable desktop preferences or shared
+file associations; NixOS rollback does not restore those files either.
+
+KDE uses standard Plasma with its normal window management and gestures.
+SDDM's initial login uses a password so it can also unlock KWallet without
+waiting for fingerprint attempts. Plasma's lock screen retains fingerprint
+unlock after sleep.
+Konveyor and its managed settings have been removed; reconsidering the optional
+tiling integration is tracked in `todo.md`.
+
+KDE uses Okular, KDE Partition Manager, and its built-in printer settings.
+Papers (Document Viewer), GNOME Disks, and the separate printer settings app
+are installed only with COSMIC. KDE's bundled PIM suite (KMail, Kontact,
+Merkuro, and Akonadi services) is disabled; shared mail clients remain available.
+
+KDE uses its normal panels. Automatic per-screen panel creation and pin
+synchronization were removed after the panel script triggered a Plasma 6.8
+crash in `WorkspaceScripting::Panel::hiding()` during login. Existing panels
+and pinned apps are preserved. The original layout backup, if present, remains
+at `~/.local/state/nixlap-kde-panels/original-appletsrc` (under `$XDG_STATE_HOME`
+if set).
 
 ## Updates are deliberate
 
-There is no `system.autoUpgrade`. It was removed on purpose:
-
-- With `upgrade = false` it never touched `flake.lock`, so it could not pull a
-  security patch — packages only move on a manual `nix flake update`. Its only
-  real job was re-applying local edits overnight, and on most nights it rebuilt
-  to the store path that was already current.
-- It gave an unattended root job a build of `settings.flakeDir`, a directory the
-  login user can write. A NixOS activation script runs as root, so anything able
-  to write there — a bad postinstall, a browser exploit, one of the agents that
-  edit this repo by design — got root on a timer, unprompted.
-
-Removing it is not a defence against a compromised account: `nixadmin-helper`
-still switches on request. It removes the *unattended* path, so root activation
-now follows something a human actually started.
-
-To update:
+There are no unattended NixOS upgrades. `upgrade-system` updates all flake
+inputs, refreshes the verified official Bridge release, and rebuilds the system.
+After a successful `boot` or `switch` rebuild it updates all system and user
+Flatpak apps and runtimes, including manually installed apps. Flatpak updates
+take effect immediately; `build` mode skips them.
+By default it stages the result for the next boot:
 
 ```bash
-nix flake update          # move nixpkgs et al; commit the lock
-nix flake check           # full build of the new closure
-sudo nixos-rebuild switch --flake .#$(hostname)
+upgrade-system           # update everything and prepare the next boot
+upgrade-system switch    # update everything and activate immediately
+upgrade-system build     # update everything and build only, without sudo
 ```
+
+From this checkout, `nix run .#upgrade` is the same command; pass a mode with
+`nix run .#upgrade -- build`. Review and commit changes to `flake.lock` and
+`packages/protonmail-bridge/release.nix` after an update.
+
+For configuration edits without package updates, use `nixos-rebuild boot`
+directly. Flatpak apps also retain their weekly update schedule.
+
+When hibernation is enabled, Bitwarden uses its `mlock` memory backend. Its
+default secret-memory backend blocks hibernation system-wide while the app is
+running ([upstream issue](https://github.com/bitwarden/clients/issues/21661)).
+With `mlock`, vault keys can be included in the hibernation image on encrypted
+swap. Restart Bitwarden after applying a change to this override.
+Bitwarden's login autostart is disabled; it remains available from the app menu.
 
 ## Install
 

@@ -10,13 +10,16 @@
 {
   imports = [
     "${inputs.private}/hardware-configuration.nix"
-    ../../modules/nixos/cosmic.nix
+    ../../modules/nixos/desktop.nix
     ../../modules/nixos/common.nix
     ../../modules/nixos/flatpak.nix
     ../../modules/nixos/printing.nix
     ../../modules/nixos/secrets.nix
     # The nixadmin module comes from the nixadmin flake input (see flake.nix).
   ];
+
+  # Set to "cosmic" and rebuild to return to COSMIC.
+  desktop.environment = "kde";
 
   services.nixadmin = {
     enable = true;
@@ -82,7 +85,7 @@
       name = "upgrade-system";
       runtimeInputs = [ pkgs.nix ];
       text = ''
-        exec nix run ${lib.escapeShellArg "${settings.flakeDir}#update-and-switch"}
+        exec nix run ${lib.escapeShellArg "${settings.flakeDir}#upgrade"} -- "$@"
       '';
     })
   ];

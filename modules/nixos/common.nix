@@ -42,9 +42,6 @@ in
 
   hardware.enableAllFirmware = true;
 
-  # Switches from scripted initrd to systemd-based initrd (required for TPM2 unlock)
-  boot.initrd.systemd.enable = true;
-
   # TPM unlock for LUKS — to set up, run:
   # sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+2 /dev/disk/by-uuid/<YOUR-LUKS-UUID>
   # Find your UUID with: blkid | grep crypto_LUKS

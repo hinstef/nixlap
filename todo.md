@@ -6,6 +6,49 @@ when the module was vendored in `modules/nixos/`.
 
 ---
 
+## Reconsider Konveyor as an optional KDE addition
+
+Deferred 2026-10-30. Keep a working vanilla KDE baseline before reintroducing
+[Konveyor](https://github.com/DevL0rd/Konveyor).
+
+- Check for a maintained nixpkgs package or upstream flake before maintaining a
+  local package. Any native effect must match the configured KWin version.
+- Make it optional and keep a straightforward path back to standard Plasma.
+- Revisit laptop defaults: half/two-thirds/full-width columns, small gaps,
+  three-finger navigation, and deliberate four-finger window movement.
+- Preserve normal two-finger scrolling, middle click, title-bar dragging, edge
+  resizing, and mouse usability. Avoid bindings that require optional widgets.
+- Test login, logout, shortcuts, touchpad gestures, and monitor changes in a live
+  KDE session before enabling it by default; successful builds are insufficient.
+
+The previous local package pinned upstream commit
+`63e0037c6fbdbfe27bc8af17c914543b5a779ed0` and was built against KWin 6.8.
+
+---
+
+## Explore Quickshell taskbars on every KDE screen
+
+Deferred 2026-10-30. Aim for COSMIC-like behavior: a taskbar appears on every
+connected screen, with one shared list of pinned apps and the same ordering.
+
+The previous Plasma panel automation was removed after its visibility-property
+access triggered a login crash in `WorkspaceScripting::Panel::hiding()` on
+Plasma 6.8. Keep the normal KDE panels while exploring a replacement.
+
+- Prototype a separate Quickshell process using `Variants`, `Quickshell.screens`,
+  and `PanelWindow` for automatic monitor connection/disconnection handling.
+- Use one shared model for pinned apps, editable from any screen.
+- Verify KWin Wayland support for listing, activating, and minimizing windows
+  before committing to a full taskbar implementation.
+- Test laptop-only, docked, reconnect, and mixed scaling setups, plus interaction
+  with Konveyor if reintroduced. Avoid duplicate panels and keep the existing
+  layout recoverable.
+- Package the result in Nix and start it only in KDE sessions.
+
+Reference: [Quickshell's per-screen window example](https://quickshell.org/docs/v0.3.0/types/Quickshell/Quickshell/#screens).
+
+---
+
 ## Rename nixadmin to numen
 
 Decided 2026-08-13. `nixlap` keeps its name; the agent gets a new one.

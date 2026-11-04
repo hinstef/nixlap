@@ -1,6 +1,5 @@
 {
   pkgs,
-  inputs,
   settings,
   ...
 }:
@@ -11,10 +10,19 @@
   home.username = settings.username;
   home.homeDirectory = "/home/${settings.username}";
 
+  # Keep Bitwarden available for manual use without launching it at login.
+  xdg.configFile."autostart/com.bitwarden.desktop.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Bitwarden
+    Hidden=true
+  '';
+
   # nixadmin-apps is deliberately absent: it comes from the nixadmin flake module
   # via environment.systemPackages, and a copy here shadowed it on PATH.
   home.packages = with pkgs; [
     # Desktop apps
+    chatgpt
     firefox
     google-chrome
     thunderbird
@@ -22,16 +30,15 @@
     telegram-desktop
     spotify
     nextcloud-client
-    stirling-pdf-desktop
     rendercv
 
     # System tools
-    gnome-disk-utility
     usbutils
     tree
     openlogi
 
     # Shell / editors
+    gh # GitHub CLI
     vscode
     zellij # terminal multiplexer
     claude-code
@@ -53,7 +60,6 @@
 
     # Data
     jq
-    papers
   ];
 
   programs.zsh = {

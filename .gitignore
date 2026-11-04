@@ -4,3 +4,5 @@ result-*
 CLAUDE.md
 .claude
 settings.nix
+!tests/fixtures/private/settings.nix
+__pycache__/

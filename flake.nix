@@ -68,18 +68,6 @@
       };
       system = laptop.pkgs.stdenv.hostPlatform.system;
       pkgs = nixpkgs.legacyPackages.${system};
-      updateProtonmail = pkgs.writeShellApplication {
-        name = "update-protonmail";
-        runtimeInputs = with pkgs; [
-          coreutils
-          curl
-          gitMinimal
-          gnused
-          jq
-          nix
-        ];
-        text = builtins.readFile ./packages/protonmail-desktop/update.sh;
-      };
       updateProtonmailBridge = pkgs.writeShellApplication {
         name = "update-protonmail-bridge";
         runtimeInputs = with pkgs; [
@@ -93,45 +81,44 @@
         ];
         text = builtins.readFile ./packages/protonmail-bridge/update.sh;
       };
+      upgradeSystem = pkgs.writeShellApplication {
+        name = "upgrade-system";
+        runtimeInputs = [
+          pkgs.flatpak
+          pkgs.gitMinimal
+          pkgs.nix
+          pkgs.nixos-rebuild
+        ];
+        text = ''
+          cd ${nixpkgs.lib.escapeShellArg settings.flakeDir}
+          export NIXLAP_HOSTNAME=${nixpkgs.lib.escapeShellArg settings.hostname}
+        ''
+        + builtins.readFile ./scripts/upgrade-system.sh;
+      };
     in
     {
       nixosConfigurations.${settings.hostname} = laptop;
 
       apps.${system} = {
-        update-protonmail = {
-          type = "app";
-          program = "${updateProtonmail}/bin/update-protonmail";
-        };
         update-protonmail-bridge = {
           type = "app";
           program = "${updateProtonmailBridge}/bin/update-protonmail-bridge";
+          meta.description = "Update the verified official Proton Mail Bridge release";
         };
-        update-and-switch = {
+        upgrade = {
           type = "app";
-          program = "${
-            pkgs.writeShellApplication {
-              name = "update-and-switch";
-              runtimeInputs = [
-                pkgs.gitMinimal
-                updateProtonmail
-                updateProtonmailBridge
-              ];
-              text = ''
-                repo_root=${nixpkgs.lib.escapeShellArg settings.flakeDir}
-                cd "$repo_root"
-                update-protonmail
-                update-protonmail-bridge
-                exec sudo nixos-rebuild switch --flake "$repo_root#${settings.hostname}"
-              '';
-            }
-          }/bin/update-and-switch";
+          program = "${upgradeSystem}/bin/upgrade-system";
+          meta.description = "Update NixOS, Proton Bridge, and Flatpaks; stage the next boot by default";
         };
       };
 
       # `nix flake check` builds this, so it is a real build and not just an eval.
       # Same derivation nixos-rebuild produces, so a check followed by a switch
       # costs nothing extra — the switch reuses it from the store.
-      checks.${system}.toplevel = laptop.config.system.build.toplevel;
+      checks.${system} = {
+        toplevel = laptop.config.system.build.toplevel;
+        upgrade = upgradeSystem;
+      };
 
       # Makes `nix fmt` work without a devShell or a globally installed nixfmt,
       # and pins which formatter that is — the whole tree is formatted with it.

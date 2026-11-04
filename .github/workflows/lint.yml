@@ -1,9 +1,7 @@
-name: lint
+name: checks
 
-# Lint only, deliberately. A build check would need the `private` flake input,
-# which is SSH-gated, so `nix flake check` cannot run here for anyone — including
-# a fork. These three tools read the tree without evaluating the flake, so they
-# work on any clone.
+# Lint the repo and evaluate both desktops using public, non-deployable fixtures.
+# No credentials or real private settings are needed.
 
 on:
   push:
@@ -28,7 +26,7 @@ jobs:
         id: nixpkgs
         run: echo "ref=github:nixos/nixpkgs/$(jq -r '.nodes.nixpkgs.locked.rev' flake.lock)" >> "$GITHUB_OUTPUT"
 
-      # `if: always()` so one failure does not hide the other two.
+      # `if: always()` so one failure does not hide the other checks.
       # -z/-0 rather than $(git ls-files …) so a path with a space cannot split
       # into two arguments; -r keeps an empty tree from invoking nixfmt bare.
       - name: nixfmt
@@ -42,3 +40,15 @@ jobs:
       - name: deadnix
         if: always()
         run: nix run ${{ steps.nixpkgs.outputs.ref }}#deadnix -- --fail .
+
+      - name: Shell scripts
+        if: always()
+        run: git ls-files -z '*.sh' | xargs -0 -r nix run ${{ steps.nixpkgs.outputs.ref }}#shellcheck -- --shell=bash
+
+      - name: Upgrade command tests
+        if: always()
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+
+      - name: Evaluate KDE and COSMIC
+        if: always()
+        run: bash scripts/check-desktops.sh
