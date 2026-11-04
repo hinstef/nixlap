@@ -1,9 +1,28 @@
 {
+  lib,
   pkgs,
   settings,
   ...
 }:
 
+let
+  # Remove when the lockfile includes https://github.com/NixOS/nixpkgs/pull/582675.
+  # Apply upstream's Linux hash only to the known broken dependency output.
+  fixedOpencode = pkgs.opencode.overrideAttrs (
+    old:
+    lib.optionalAttrs
+      (
+        pkgs.stdenv.hostPlatform.isLinux
+        && old.version == "2.2.5"
+        && old.node_modules.outputHash == "sha256-xfOVcw1+waLVNhFDwzOtzxrUSQEogvn88YomydOlhwc="
+      )
+      {
+        node_modules = old.node_modules.overrideAttrs {
+          outputHash = "sha256-prx9dX7kUvs/E3zopkaPk5LXh3xJAy5sZeum/W8L7cA=";
+        };
+      }
+  );
+in
 {
   imports = [ ./cosmic-settings.nix ];
 
@@ -43,7 +62,7 @@
     zellij # terminal multiplexer
     claude-code
     codex
-    opencode
+    fixedOpencode
     beads # bd — git-backed issue tracker
 
     # Containers & Kubernetes
