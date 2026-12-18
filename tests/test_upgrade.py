@@ -64,7 +64,6 @@ else:
             calls,
             [
                 ["nix", "flake", "update"],
-                ["nix", "run", ".#update-protonmail-bridge"],
                 ["sudo", "nixos-rebuild", "boot", "--flake", target],
                 [
                     "sudo",
@@ -82,7 +81,7 @@ else:
         result, calls, target = self.run_upgrade("switch")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            calls[2], ["sudo", "nixos-rebuild", "switch", "--flake", target]
+            calls[1], ["sudo", "nixos-rebuild", "switch", "--flake", target]
         )
 
     def test_build_needs_no_sudo(self):
@@ -96,12 +95,12 @@ else:
         # prefix for this failure instead of its generated flake path.
         result, calls, _ = self.run_upgrade(fail="sudo nixos-rebuild")
         self.assertEqual(result.returncode, 17)
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 2)
 
     def test_flatpak_failures_are_reported(self):
         for command, count in [
-            ("sudo flatpak --system update --assumeyes --noninteractive", 4),
-            ("flatpak --user update --assumeyes --noninteractive", 5),
+            ("sudo flatpak --system update --assumeyes --noninteractive", 3),
+            ("flatpak --user update --assumeyes --noninteractive", 4),
         ]:
             with self.subTest(command=command):
                 result, calls, _ = self.run_upgrade(fail=command)
@@ -118,7 +117,6 @@ else:
     def test_update_failures_prevent_activation(self):
         for command, count in [
             ("nix flake update", 1),
-            ("nix run .#update-protonmail-bridge", 2),
         ]:
             with self.subTest(command=command):
                 result, calls, _ = self.run_upgrade(fail=command)

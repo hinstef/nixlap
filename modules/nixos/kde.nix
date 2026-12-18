@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  settings,
   ...
 }:
 
@@ -10,6 +11,22 @@
     environment.systemPackages = [ pkgs.previewqt ];
 
     services.desktopManager.plasma6.enable = true;
+
+    # PowerDevil handles lid and idle sleep in Plasma. SleepMode 3 requests
+    # suspend-then-hibernate, using the delay configured in common.nix.
+    environment.etc = lib.mkIf settings.hibernate {
+      "xdg/powerdevilrc".text =
+        lib.concatMapStrings
+          (profile: ''
+            [${profile}][SuspendAndShutdown]
+            SleepMode=3
+          '')
+          [
+            "AC"
+            "Battery"
+            "LowBattery"
+          ];
+    };
 
     # Use the existing mail clients instead of the bundled PIM suite
     # (KMail, Kontact, Merkuro, and their Akonadi services).

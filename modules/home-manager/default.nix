@@ -6,6 +6,8 @@
 }:
 
 let
+  kiroCrewDesktop = pkgs.callPackage ../../packages/kirocrew-desktop/package.nix { };
+
   # Remove when the lockfile includes https://github.com/NixOS/nixpkgs/pull/582675.
   # Apply upstream's Linux hash only to the known broken dependency output.
   fixedOpencode = pkgs.opencode.overrideAttrs (
@@ -24,10 +26,16 @@ let
   );
 in
 {
-  imports = [ ./cosmic-settings.nix ];
+  imports = [
+    ./cosmic-settings.nix
+    ./sandboxed-apps.nix
+  ];
 
   home.username = settings.username;
   home.homeDirectory = "/home/${settings.username}";
+
+  xdg.dataFile."applications/kirocrew.desktop".source =
+    "${kiroCrewDesktop}/share/applications/kirocrew.desktop";
 
   # Keep Bitwarden available for manual use without launching it at login.
   xdg.configFile."autostart/com.bitwarden.desktop.desktop".text = ''
@@ -42,6 +50,7 @@ in
   home.packages = with pkgs; [
     # Desktop apps
     chatgpt
+    kiroCrewDesktop
     firefox
     google-chrome
     thunderbird
@@ -52,6 +61,8 @@ in
     rendercv
 
     # System tools
+    android-tools
+    htop
     usbutils
     tree
     openlogi
@@ -61,7 +72,8 @@ in
     vscode
     zellij # terminal multiplexer
     claude-code
-    codex
+    kirocrew
+    codex-acp
     fixedOpencode
     beads # bd — git-backed issue tracker
 

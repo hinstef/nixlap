@@ -6,6 +6,27 @@ when the module was vendored in `modules/nixos/`.
 
 ---
 
+## Simplify application sandbox configuration, then consider a nixadmin UI
+
+Start by experimenting with the existing NixPak configuration and Codex CLI.
+Keep ordinary system tools unrestricted and sandbox larger applications through
+the central application list in `modules/home-manager/sandboxed-apps.nix`.
+
+- Establish practical shared defaults and per-app presets through actual use.
+- Provide simple per-app Nix options for network access, access to the home
+  folder, and the launch project, plus explicit read-only and writable folders.
+  These are configuration switches for now, not UI controls.
+- Default to private app state and limited filesystem access. Make broad home
+  access an explicit opt-in, and document how it interacts with private app
+  state and sensitive files such as credentials.
+- Retain per-app NixPak overrides for permissions the simple options do not cover.
+- Later, consider an optional nixadmin application-isolation page using the same
+  structured options. Keep declarative Nix configuration as the source of truth,
+  with reviewable changes and the existing rebuild flow. Track UI implementation
+  in nixadmin's own roadmap once the configuration approach has settled.
+
+---
+
 ## Reconsider Konveyor as an optional KDE addition
 
 Deferred 2026-10-30. Keep a working vanilla KDE baseline before reintroducing

@@ -149,8 +149,8 @@ sudo nixos-rebuild boot --flake .#$(hostname)
 ```
 
 COSMIC uses cosmic-greeter; KDE Plasma uses SDDM and Wayland. The selector enables
-only the chosen desktop and login manager. Applications, Proton Mail Bridge,
-graphics support, and touchpad defaults are shared.
+only the chosen desktop and login manager. Applications, graphics support, and
+touchpad defaults are shared.
 
 Reboot after the build succeeds to start with the selected desktop. `boot`
 leaves the current session running; `switch` can interrupt it when changing the
@@ -159,12 +159,19 @@ login manager. To switch back, change the same setting and rebuild again.
 Proton Mail and Pass use the nixpkgs packages, which repackage Proton's official
 applications with Nix's Electron. A small launch override retains XWayland for
 the COSMIC rendering workaround. Their versions update with `flake.lock`.
-Bridge retains the verified official binary package in
-`packages/protonmail-bridge/`, including its GUI and signing-key verification.
 
 ChatGPT uses nixpkgs' `chatgpt` package, which repackages OpenAI's official
 Linux `.deb` with NixOS compatibility fixes. It is available on both desktops
 and updates with `flake.lock`.
+
+Kiro Crew's native desktop UI uses the app bundle from the official AppImage,
+launched with NixOS Electron and the nixpkgs gateway. It avoids an FHS wrapper:
+Crew's owner-token authentication requires host and gateway namespaces to match.
+The package lives in `packages/kirocrew-desktop/`. Its version and hash are
+pinned there and must be updated together; it does not update with `flake.lock`.
+The `kirocrew` CLI and `codex-acp` adapter come from nixpkgs. The application-menu
+entry launches the native desktop window, which manages its own local gateway.
+Backend selection remains in Crew's user configuration.
 
 Both desktops keep their preferences in your home directory. The Home Manager
 COSMIC battery setting stays declared even while using KDE, so switching does
@@ -190,10 +197,49 @@ and pinned apps are preserved. The original layout backup, if present, remains
 at `~/.local/state/nixlap-kde-panels/original-appletsrc` (under `$XDG_STATE_HOME`
 if set).
 
+## Application sandboxes
+
+`modules/home-manager/sandboxed-apps.nix` contains the central `applications`
+attribute set. Each entry selects a Nix package and supplies NixPak configuration
+overrides. `lib/mk-sandboxed-app.nix` supplies the shared defaults: private app
+configuration, cache, data, temporary files, and runtime sockets, with network,
+D-Bus, and display/device access enabled explicitly per app. The Nix store is
+available read-only. Applications launched outside this list use their normal
+packages.
+
+Codex CLI currently uses the regular `pkgs.codex` package without the outer
+NixPak jail. Rebuild and restart Codex for this change to take effect. Its own
+approval and command sandbox settings still apply. To restore the outer jail,
+set `sandboxCodex = true` in `modules/home-manager/sandboxed-apps.nix`.
+
+When enabled, the Codex sandbox works as follows. Run `codex` from a project
+directory. It receives
+write access to that Git repository and its Git metadata, including linked
+worktrees (or the current directory outside Git),
+network access, and the installed command-line tools. Starting it from your home
+directory or a parent of it is refused to avoid exposing your entire home.
+Its children, including commands such as `ls`, inherit the sandbox.
+
+Each app's persistent state lives under `~/.local/state/nixlap-sandboxes/`.
+Codex gets a separate Codex home, seeded once from the existing `auth.json` and
+`config.toml`. Later configuration and login changes are separate. Existing
+Codex skills and plugins are readable. SSH credentials, browser profiles, the
+host session bus, and the Nix daemon socket are outside the default Codex
+sandbox. Nix builds, SSH authentication, and other integrations require explicit
+additional grants. Codex can access its copied credentials and project files
+and has outbound network access.
+
+This entry covers the terminal command. The ChatGPT desktop app uses its own
+packaged Codex. Codex's built-in command sandbox also works inside this wrapper.
+Menu entries supplied by future apps are preserved by the shared wrapper.
+
+After building the wrapper, run its runtime regression checks with
+`python3 tests/check_app_sandbox.py /nix/store/…-sandboxed-codex/bin/codex`.
+
 ## Updates are deliberate
 
 There are no unattended NixOS upgrades. `upgrade-system` updates all flake
-inputs, refreshes the verified official Bridge release, and rebuilds the system.
+inputs (including nixpkgs packages such as Proton Mail and Pass) and rebuilds the system.
 After a successful `boot` or `switch` rebuild it updates all system and user
 Flatpak apps and runtimes, including manually installed apps. Flatpak updates
 take effect immediately; `build` mode skips them.
@@ -206,8 +252,8 @@ upgrade-system build     # update everything and build only, without sudo
 ```
 
 From this checkout, `nix run .#upgrade` is the same command; pass a mode with
-`nix run .#upgrade -- build`. Review and commit changes to `flake.lock` and
-`packages/protonmail-bridge/release.nix` after an update.
+`nix run .#upgrade -- build`. Review and commit changes to `flake.lock` after an
+update.
 
 For configuration edits without package updates, use `nixos-rebuild boot`
 directly. Flatpak apps also retain their weekly update schedule.

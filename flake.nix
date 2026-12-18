@@ -12,6 +12,12 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
+    # Use the sandbox library without its development/CI flake dependencies.
+    nixpak = {
+      url = "github:nixpak/nixpak";
+      flake = false;
+    };
+
     nixadmin.url = "github:hinstef/nixadmin/main";
     nixadmin.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -68,19 +74,6 @@
       };
       system = laptop.pkgs.stdenv.hostPlatform.system;
       pkgs = nixpkgs.legacyPackages.${system};
-      updateProtonmailBridge = pkgs.writeShellApplication {
-        name = "update-protonmail-bridge";
-        runtimeInputs = with pkgs; [
-          coreutils
-          curl
-          gitMinimal
-          gnupg
-          gnused
-          jq
-          nix
-        ];
-        text = builtins.readFile ./packages/protonmail-bridge/update.sh;
-      };
       upgradeSystem = pkgs.writeShellApplication {
         name = "upgrade-system";
         runtimeInputs = [
@@ -99,16 +92,13 @@
     {
       nixosConfigurations.${settings.hostname} = laptop;
 
+      packages.${system}.kirocrew-desktop = pkgs.callPackage ./packages/kirocrew-desktop/package.nix { };
+
       apps.${system} = {
-        update-protonmail-bridge = {
-          type = "app";
-          program = "${updateProtonmailBridge}/bin/update-protonmail-bridge";
-          meta.description = "Update the verified official Proton Mail Bridge release";
-        };
         upgrade = {
           type = "app";
           program = "${upgradeSystem}/bin/upgrade-system";
-          meta.description = "Update NixOS, Proton Bridge, and Flatpaks; stage the next boot by default";
+          meta.description = "Update NixOS applications and Flatpaks; stage the next boot by default";
         };
       };
 
