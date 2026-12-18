@@ -55,6 +55,9 @@ in
 
   services.fprintd.enable = true;
 
+  # Let the active desktop session access Logitech receivers and input devices.
+  services.udev.packages = [ pkgs.openlogi ];
+
   security.polkit.enable = true;
 
   networking.firewall.enable = true;

@@ -11,9 +11,8 @@ repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
 target="$repo_root#${NIXLAP_HOSTNAME:?The flake app must set NIXLAP_HOSTNAME}"
 
-# Run the Bridge updater through the refreshed flake, not a previously built app.
+# Refresh nixpkgs, including Proton Mail and Pass, along with the other inputs.
 nix flake update
-nix run .#update-protonmail-bridge
 
 if [[ "$action" == build ]]; then
   exec nixos-rebuild build --flake "$target"
